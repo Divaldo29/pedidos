@@ -1,0 +1,71 @@
+{
+  "fecha": "2026-03-17",
+  "mensajes_raw": [
+    {
+      "origen": "Bar",
+      "texto": "1 pqte de fresa\n1 pqte de maracuya",
+      "hora": "23:01"
+    }
+  ],
+  "pedidos_procesados": [
+    {
+      "items": [
+        {
+          "producto": "fresa",
+          "cantidad": 1,
+          "unidad": "paquete",
+          "proveedor": "almacen",
+          "original": "1 pqte de fresa",
+          "confianza": "alta",
+          "checked": false,
+          "duda": null
+        },
+        {
+          "producto": "maracuya",
+          "cantidad": 1,
+          "unidad": "paquete",
+          "proveedor": "almacen",
+          "original": "1 pqte de maracuya",
+          "confianza": "alta",
+          "checked": false,
+          "duda": null
+        }
+      ],
+      "origen": "Bar"
+    }
+  ],
+  "listas": {
+    "almacen": [
+      {
+        "producto": "fresa",
+        "cantidad": 1,
+        "unidad": "paquete",
+        "proveedor": "almacen",
+        "original": "1 pqte de fresa",
+        "confianza": "alta",
+        "checked": false,
+        "duda": null,
+        "origenes": [
+          "Bar"
+        ]
+      },
+      {
+        "producto": "maracuya",
+        "cantidad": 1,
+        "unidad": "paquete",
+        "proveedor": "almacen",
+        "original": "1 pqte de maracuya",
+        "confianza": "alta",
+        "checked": false,
+        "duda": null,
+        "origenes": [
+          "Bar"
+        ]
+      }
+    ],
+    "verduras": [],
+    "frutas": [],
+    "polleria": [],
+    "abarroteria": []
+  }
+}

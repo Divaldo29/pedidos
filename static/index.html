@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pedidos</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: #2e2e2e;
+    --text: #f0ede8;
+    --muted: #6b6b6b;
+    --accent: #e8c547;
+    --accent2: #4ecdc4;
+    --red: #ff6b6b;
+    --green: #6bcb77;
+
+    --almacen: #7b8cde;
+    --verduras: #6bcb77;
+    --frutas: #ffa552;
+    --polleria: #ff6b6b;
+    --abarroteria: #c77dff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ── Header ── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .fecha { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; margin-top: 2px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0f0f0f;
+  }
+
+  /* ── Main ── */
+  .main { padding: 16px; padding-bottom: 100px; }
+
+  /* ── Vista Ingresar ── */
+  .seccion-titulo {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .input-group { margin-bottom: 14px; }
+  .input-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  input[type="text"]:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+  }
+  textarea {
+    resize: none;
+    height: 140px;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  select option { background: var(--surface); }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f0f; }
+  .btn-primary:active { transform: scale(0.98); background: #d4b03e; }
+  .btn-danger { background: transparent; border: 1.5px solid var(--red); color: var(--red); margin-top: 8px; }
+  .btn-sm {
+    width: auto;
+    padding: 8px 16px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .loading-bar {
+    display: none;
+    margin: 12px 0;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .loading-bar.visible { display: block; }
+  .loading-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: loadingPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes loadingPulse {
+    0% { width: 0%; }
+    50% { width: 70%; }
+    100% { width: 100%; }
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--green); color: var(--green); }
+  .toast.error { border-color: var(--red); color: var(--red); }
+
+  /* ── Mensajes procesados badge ── */
+  .msgs-badge {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .msg-chip {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* ── Vista Listas ── */
+  .proveedor-card {
+    margin-bottom: 14px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+  }
+  .proveedor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .proveedor-nombre {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .proveedor-stats {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+  }
+  .proveedor-body { display: none; border-top: 1px solid var(--border); }
+  .proveedor-body.open { display: block; }
+
+  .item-row {
+    display: flex;
+    align-items: center;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    cursor: pointer;
+    transition: background 0.1s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-row:active { background: var(--surface2); }
+  .item-row.checked { opacity: 0.45; }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .item-row.checked .checkbox {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .check-icon { display: none; font-size: 13px; }
+  .item-row.checked .check-icon { display: block; }
+
+  .item-info { flex: 1; min-width: 0; }
+  .item-nombre {
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+  .item-row.checked .item-nombre { text-decoration: line-through; }
+  .item-origenes {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-cantidad {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── Resumen ── */
+  .resumen-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .stat-num {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+
+  .pendientes-list { margin-top: 6px; }
+  .pendiente-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .pendiente-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+
+  /* ── Productos DB ── */
+  .producto-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .producto-row:last-child { border-bottom: none; }
+  .tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tag-almacen { background: #7b8cde22; color: var(--almacen); }
+  .tag-verduras { background: #6bcb7722; color: var(--verduras); }
+  .tag-frutas { background: #ffa55222; color: var(--frutas); }
+  .tag-polleria { background: #ff6b6b22; color: var(--polleria); }
+  .tag-abarroteria { background: #c77dff22; color: var(--abarroteria); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-text { font-size: 14px; line-height: 1.6; }
+
+  /* ── Nav bottom ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 env(safe-area-inset-bottom, 8px);
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="logo">Pedidos<span>.</span></div>
+      <div class="fecha" id="fechaHoy"></div>
+    </div>
+    <button class="btn btn-danger btn-sm" onclick="resetDia()" style="width:auto;padding:8px 14px;font-size:11px;">↺ Nuevo día</button>
+  </div>
+  <div class="tabs" id="tabs-listas" style="display:none">
+    <button class="tab active" onclick="filtrarLista('todos')">Todos</button>
+    <button class="tab" onclick="filtrarLista('almacen')">Almacén</button>
+    <button class="tab" onclick="filtrarLista('verduras')">Verduras</button>
+    <button class="tab" onclick="filtrarLista('frutas')">Frutas</button>
+    <button class="tab" onclick="filtrarLista('polleria')">Pollería</button>
+    <button class="tab" onclick="filtrarLista('abarroteria')">Abarrotes</button>
+  </div>
+</div>
+
+<div class="main" id="main">
+  <!-- contenido dinámico -->
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-ingresar" onclick="showView('ingresar')">
+    <span class="nav-icon">📥</span>Ingresar
+  </button>
+  <button class="nav-btn" id="nav-listas" onclick="showView('listas')">
+    <span class="nav-icon">📋</span>Listas
+  </button>
+  <button class="nav-btn" id="nav-resumen" onclick="showView('resumen')">
+    <span class="nav-icon">✅</span>Resumen
+  </button>
+  <button class="nav-btn" id="nav-productos" onclick="showView('productos')">
+    <span class="nav-icon">🗃️</span>Productos
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PROVEEDORES = {
+  almacen:     { label: 'Almacén',           color: 'var(--almacen)' },
+  verduras:    { label: 'Verduras',           color: 'var(--verduras)' },
+  frutas:      { label: 'Frutas',             color: 'var(--frutas)' },
+  polleria:    { label: 'Pollería Rico Pollo',color: 'var(--polleria)' },
+  abarroteria: { label: 'Abarrotería',        color: 'var(--abarroteria)' },
+};
+
+let currentView = 'ingresar';
+let appData = { listas: {}, mensajes_raw: [] };
+let filtroActivo = 'todos';
+
+// Estado temporal de revisión pendiente
+let revisionPendiente = null;
+
+// ── Init ──
+document.getElementById('fechaHoy').textContent = new Date().toLocaleDateString('es-PE', {
+  weekday: 'long', day: 'numeric', month: 'long'
+});
+
+loadData();
+
+async function loadData() {
+  try {
+    const r = await fetch('/api/listas');
+    appData = await r.json();
+    renderView();
+  } catch(e) { console.error(e); }
+}
+
+function showView(view) {
+  currentView = view;
+  revisionPendiente = null; // cancelar revisión al cambiar de vista
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-' + view).classList.add('active');
+  document.getElementById('tabs-listas').style.display = view === 'listas' ? 'flex' : 'none';
+  renderView();
+}
+
+function renderView() {
+  const main = document.getElementById('main');
+  if (currentView === 'ingresar') {
+    if (revisionPendiente) main.innerHTML = renderRevision();
+    else main.innerHTML = renderIngresar();
+  }
+  else if (currentView === 'listas')    main.innerHTML = renderListas();
+  else if (currentView === 'resumen')   main.innerHTML = renderResumen();
+  else if (currentView === 'productos') renderProductos();
+}
+
+// ── INGRESAR ──
+function renderIngresar() {
+  const msgs = appData.mensajes_raw || [];
+  const chips = msgs.map(m =>
+    `<div class="msg-chip">✓ ${m.origen} <span style="color:var(--muted)">${m.hora}</span></div>`
+  ).join('');
+
+  return `
+    <p class="seccion-titulo">Nuevo pedido</p>
+    ${msgs.length > 0 ? `<div class="msgs-badge">${chips}</div>` : ''}
+
+    <div class="input-group">
+      <label class="input-label">¿De quién es este pedido?</label>
+      <input type="text" id="origenInput" placeholder="Ej: Restaurante Central, Cocina Norte..." />
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">Pega aquí la lista de WhatsApp</label>
+      <textarea id="mensajeInput" placeholder="Ej: necesito 2 kg tomate, 1 pechuga, cebolla 3 unid..."></textarea>
+    </div>
+
+    <div class="loading-bar" id="loadingBar"><div class="loading-bar-fill"></div></div>
+
+    <button class="btn btn-primary" onclick="procesarMensaje()">
+      <span id="btnText">⚡ Procesar lista</span>
+    </button>
+
+    <div style="margin-top:20px">
+      <p class="seccion-titulo">Estado del día</p>
+      <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px;">
+        ${Object.keys(PROVEEDORES).map(p => {
+          const items = (appData.listas || {})[p] || [];
+          if (!items.length) return '';
+          return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;">
+            <span style="color:${PROVEEDORES[p].color};font-weight:600">${PROVEEDORES[p].label}</span>
+            <span style="font-family:'DM Mono',monospace;color:var(--muted)">${items.length} items</span>
+          </div>`;
+        }).join('')}
+        ${Object.values(appData.listas || {}).every(l => !l.length)
+          ? '<p style="color:var(--muted);font-size:13px;text-align:center">Sin pedidos aún</p>'
+          : ''}
+      </div>
+    </div>`;
+}
+
+async function procesarMensaje() {
+  const origen  = document.getElementById('origenInput').value.trim();
+  const mensaje = document.getElementById('mensajeInput').value.trim();
+  if (!origen || !mensaje) { showToast('Completa origen y mensaje', 'error'); return; }
+
+  document.getElementById('loadingBar').classList.add('visible');
+  document.getElementById('btnText').textContent = '⏳ Analizando con IA...';
+
+  try {
+    const r = await fetch('/api/procesar_mensaje', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ origen, mensaje })
+    });
+    const data = await r.json();
+
+    if (!data.success) { showToast('Error procesando', 'error'); return; }
+
+    if (data.requiere_revision) {
+      // Guardar estado de revisión y mostrar pantalla de corrección
+      revisionPendiente = {
+        origen:           data.origen,
+        mensaje_original: data.mensaje_original,
+        items_ok:         data.items_ok,
+        items_revision:   data.items_revision.map((item, i) => ({ ...item, _idx: i }))
+      };
+      document.getElementById('main').innerHTML = renderRevision();
+    } else {
+      appData.listas = data.listas;
+      await loadData();
+      document.getElementById('origenInput').value  = '';
+      document.getElementById('mensajeInput').value = '';
+      showToast(`✓ ${data.items_encontrados} productos guardados`, 'success');
+    }
+  } catch(e) {
+    showToast('Error de conexión', 'error');
+    console.error(e);
+  } finally {
+    const lb = document.getElementById('loadingBar');
+    const bt = document.getElementById('btnText');
+    if (lb) lb.classList.remove('visible');
+    if (bt) bt.textContent = '⚡ Procesar lista';
+  }
+}
+
+// ── REVISIÓN ──
+function renderRevision() {
+  if (!revisionPendiente) return renderIngresar();
+  const { origen, items_ok, items_revision } = revisionPendiente;
+
+  const filas = items_revision.map(item => {
+    const colorConf = item.confianza === 'baja' ? 'var(--red)' : 'var(--accent)';
+    const labelConf = item.confianza === 'baja'  ? '⚠ Baja'     : '? Media';
+    return `
+    <div style="background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-size:11px;font-weight:700;color:${colorConf};letter-spacing:1px">CONFIANZA ${labelConf}</span>
+        <span style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted)">original: "${item.original}"</span>
+      </div>
+      ${item.duda ? `<p style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.5">💬 ${item.duda}</p>` : ''}
+
+      <div style="display:grid;grid-template-columns:1fr 80px;gap:8px;margin-bottom:8px;">
+        <div>
+          <label class="input-label">Nombre del producto</label>
+          <input type="text" id="rev_prod_${item._idx}" value="${item.producto}"
+            style="font-size:14px;padding:10px 12px;" />
+        </div>
+        <div>
+          <label class="input-label">Cantidad</label>
+          <input type="number" id="rev_cant_${item._idx}" value="${item.cantidad}" min="0" step="0.5"
+            style="font-size:14px;padding:10px 12px;" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label class="input-label">Unidad</label>
+          <input type="text" id="rev_unid_${item._idx}" value="${item.unidad || 'unidad'}"
+            style="font-size:14px;padding:10px 12px;" />
+        </div>
+        <div>
+          <label class="input-label">Proveedor</label>
+          <select id="rev_prov_${item._idx}" style="font-size:13px;padding:10px 12px;">
+            ${Object.entries(PROVEEDORES).map(([k,v]) =>
+              `<option value="${k}" ${item.proveedor === k ? 'selected' : ''}>${v.label}</option>`
+            ).join('')}
+          </select>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div style="background:var(--surface);border:1.5px solid var(--accent);border-radius:12px;padding:14px;margin-bottom:18px;">
+      <p style="font-weight:700;font-size:14px;margin-bottom:4px;">🔍 Revisión requerida</p>
+      <p style="font-size:12px;color:var(--muted);line-height:1.5">
+        La IA tuvo dudas con <strong style="color:var(--accent)">${items_revision.length} producto${items_revision.length>1?'s':''}</strong>
+        del pedido de <strong>${origen}</strong>.<br>
+        Corrige los campos necesarios y confirma.
+        ${items_ok.length > 0 ? `<br><span style="color:var(--green)">✓ ${items_ok.length} productos fueron reconocidos sin dudas.</span>` : ''}
+      </p>
+    </div>
+
+    ${filas}
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+      <button class="btn" style="background:transparent;border:1.5px solid var(--border);color:var(--muted)"
+        onclick="cancelarRevision()">✕ Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarRevision()">✓ Confirmar</button>
+    </div>`;
+}
+
+function cancelarRevision() {
+  revisionPendiente = null;
+  renderView();
+  showToast('Revisión cancelada', 'error');
+}
+
+async function confirmarRevision() {
+  const { origen, mensaje_original, items_ok, items_revision } = revisionPendiente;
+
+  // Leer valores corregidos del formulario
+  const items_corregidos = items_revision.map(item => ({
+    producto:  document.getElementById(`rev_prod_${item._idx}`).value.trim().toLowerCase(),
+    cantidad:  parseFloat(document.getElementById(`rev_cant_${item._idx}`).value) || 1,
+    unidad:    document.getElementById(`rev_unid_${item._idx}`).value.trim() || 'unidad',
+    proveedor: document.getElementById(`rev_prov_${item._idx}`).value,
+    original:  item.original,
+    confianza: 'alta',
+    checked:   false
+  }));
+
+  const todos = [...items_ok, ...items_corregidos];
+
+  try {
+    const r = await fetch('/api/confirmar_revision', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ origen, mensaje_original, items_confirmados: todos })
+    });
+    const data = await r.json();
+    if (data.success) {
+      revisionPendiente = null;
+      appData.listas = data.listas;
+      await loadData();
+      showToast(`✓ ${data.items_guardados} productos guardados`, 'success');
+    }
+  } catch(e) {
+    showToast('Error al confirmar', 'error');
+    console.error(e);
+  }
+}
+
+// ── LISTAS ──
+function renderListas() {
+  const listas = appData.listas || {};
+  const proveedores = filtroActivo === 'todos' ? Object.keys(PROVEEDORES) : [filtroActivo];
+
+  setTimeout(() => {
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.toggle('active',
+        (filtroActivo === 'todos' && t.textContent === 'Todos') ||
+        t.textContent.toLowerCase().includes(filtroActivo)
+      );
+    });
+  }, 0);
+
+  let html = '';
+  let hayAlgo = false;
+
+  proveedores.forEach(prov => {
+    const items = listas[prov] || [];
+    if (!items.length) return;
+    hayAlgo = true;
+    const done = items.filter(i => i.checked).length;
+    const p = PROVEEDORES[prov] || { label: prov, color: '#888' };
+
+    html += `
+      <div class="proveedor-card">
+        <div class="proveedor-header" onclick="toggleCard('body-${prov}')">
+          <div class="proveedor-nombre">
+            <div class="dot" style="background:${p.color}"></div>${p.label}
+          </div>
+          <div class="proveedor-stats">${done}/${items.length} ▾</div>
+        </div>
+        <div class="proveedor-body open" id="body-${prov}">
+          ${items.map(item => `
+            <div class="item-row ${item.checked ? 'checked' : ''}" onclick="toggleItem('${prov}','${item.producto}')">
+              <div class="checkbox"><span class="check-icon">✓</span></div>
+              <div class="item-info">
+                <div class="item-nombre">${item.producto}</div>
+                <div class="item-origenes">${(item.origenes || []).join(' · ')}</div>
+              </div>
+              <div class="item-cantidad">${item.cantidad} ${item.unidad || ''}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  });
+
+  if (!hayAlgo) {
+    html = `<div class="empty-state">
+      <div class="empty-icon">📭</div>
+      <div class="empty-text">No hay pedidos aquí.<br>Ingresa listas desde <strong>Ingresar</strong>.</div>
+    </div>`;
+  }
+  return html;
+}
+
+function filtrarLista(filtro) {
+  filtroActivo = filtro;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active',
+      (filtro === 'todos' && t.textContent === 'Todos') ||
+      t.textContent.toLowerCase().includes(filtro)
+    );
+  });
+  document.getElementById('main').innerHTML = renderListas();
+}
+
+function toggleCard(id) { document.getElementById(id).classList.toggle('open'); }
+
+async function toggleItem(proveedor, producto) {
+  const listas = appData.listas || {};
+  if (listas[proveedor]) {
+    const item = listas[proveedor].find(i => i.producto === producto);
+    if (item) item.checked = !item.checked;
+  }
+  document.getElementById('main').innerHTML = renderListas();
+  try {
+    await fetch('/api/toggle_item', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ proveedor, producto })
+    });
+  } catch(e) { console.error(e); }
+}
+
+// ── RESUMEN ──
+function renderResumen() {
+  const listas = appData.listas || {};
+  let total = 0, done = 0, pendientes = [];
+
+  Object.entries(listas).forEach(([prov, items]) => {
+    items.forEach(item => {
+      total++;
+      if (item.checked) done++;
+      else pendientes.push({ ...item, proveedor: prov });
+    });
+  });
+
+  const porcentaje = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  return `
+    <p class="seccion-titulo">Resumen del día</p>
+    <div class="resumen-grid">
+      <div class="stat-card"><div class="stat-num" style="color:var(--green)">${done}</div><div class="stat-label">RECIBIDOS</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--red)">${total - done}</div><div class="stat-label">PENDIENTES</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${total}</div><div class="stat-label">TOTAL ITEMS</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--accent2)">${porcentaje}%</div><div class="stat-label">COMPLETADO</div></div>
+    </div>
+    ${pendientes.length > 0 ? `
+      <p class="seccion-titulo">Falta recibir</p>
+      <div class="pendientes-list">
+        ${pendientes.map(p => {
+          const prov = PROVEEDORES[p.proveedor] || { label: p.proveedor, color: '#888' };
+          return `<div class="pendiente-item">
+            <div class="pendiente-dot" style="background:${prov.color}"></div>
+            <div style="flex:1"><span style="font-weight:600;text-transform:capitalize">${p.producto}</span>
+            <span style="color:var(--muted);font-size:12px"> — ${p.cantidad} ${p.unidad || ''}</span></div>
+            <span class="tag tag-${p.proveedor}" style="font-size:9px">${prov.label}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    ` : total > 0 ? `
+      <div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">¡Todo recibido!<br>El día está completo.</div></div>
+    ` : `
+      <div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Sin pedidos aún.</div></div>
+    `}`;
+}
+
+// ── PRODUCTOS ──
+async function renderProductos() {
+  const main = document.getElementById('main');
+  main.innerHTML = `<p class="seccion-titulo">Base de productos</p><p style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Cargando...</p>`;
+
+  const r = await fetch('/api/productos');
+  const prods = await r.json();
+  const entries = Object.entries(prods).sort((a, b) => a[0].localeCompare(b[0]));
+
+  main.innerHTML = `
+    <p class="seccion-titulo">Agregar producto</p>
+    <div class="input-group"><input type="text" id="prodNombre" placeholder="Nombre del producto" /></div>
+    <div class="input-group">
+      <select id="prodProveedor">
+        ${Object.entries(PROVEEDORES).map(([k,v]) => `<option value="${k}">${v.label}</option>`).join('')}
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="agregarProducto()" style="margin-bottom:20px">+ Agregar</button>
+
+    <p class="seccion-titulo">${entries.length} productos registrados</p>
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden">
+      ${entries.map(([nombre, info]) => `
+        <div class="producto-row">
+          <span style="text-transform:capitalize">${nombre}</span>
+          <span class="tag tag-${info.proveedor}">${PROVEEDORES[info.proveedor]?.label || info.proveedor}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+async function agregarProducto() {
+  const nombre    = document.getElementById('prodNombre').value.trim();
+  const proveedor = document.getElementById('prodProveedor').value;
+  if (!nombre) { showToast('Ingresa un nombre', 'error'); return; }
+  await fetch('/api/productos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre, proveedor })
+  });
+  showToast('✓ Producto agregado', 'success');
+  renderProductos();
+}
+
+async function resetDia() {
+  if (!confirm('¿Limpiar todos los pedidos del día?')) return;
+  await fetch('/api/reset', { method: 'POST' });
+  revisionPendiente = null;
+  await loadData();
+  showToast('Nuevo día iniciado', 'success');
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
